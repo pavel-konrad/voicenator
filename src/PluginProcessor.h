@@ -3,9 +3,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 
-// Grimble: a voice changer. Speak into it and a small green creature answers: pitch and formant apart, a nose,
-// grit, a synth that sings your words on one note, a ring modulator. The editor draws the creature, and every knob
-// changes him.
+// Grimble: a voice changer: pitch and formant apart, a nose, grit, a synth that sings your words on one note, a ring
+// modulator. The editor draws an old tin-can robot, and every knob changes him.
 class GrimbleProcessor : public juce::AudioProcessor
 {
 public:
@@ -34,7 +33,7 @@ public:
     void setStateInformation (const void* data, int size) override;
 
     juce::AudioProcessorValueTreeState state;
-    std::atomic<float> level { 0 };     // of the output, followed: the creature's mouth
+    std::atomic<float> level { 0 };     // of the output, followed: the robot's level meter
 
 private:
     Voice voice;
