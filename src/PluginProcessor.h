@@ -3,14 +3,14 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 
-// Grimble: a voice changer: pitch and formant apart, a nose, grit, a synth that sings your words on one note, a ring
+// Voicenator: a voice changer: pitch and formant apart, a nose, grit, a synth that sings your words on one note, a ring
 // modulator. The editor draws an old tin-can robot, and every knob changes him.
-class GrimbleProcessor : public juce::AudioProcessor
+class VoicenatorProcessor : public juce::AudioProcessor
 {
 public:
-    GrimbleProcessor();
+    VoicenatorProcessor();
 
-    const juce::String getName() const override { return "Grimble"; }
+    const juce::String getName() const override { return "Voicenator"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
@@ -41,5 +41,5 @@ private:
     float follower = 0, release = 0.999f;
     int program = 0;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GrimbleProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VoicenatorProcessor)
 };

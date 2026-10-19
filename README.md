@@ -1,4 +1,4 @@
-# Grimble
+# Voicenator
 
 A voice changer as an AU and VST3 plugin. The editor draws an old tin-can robot, and every knob changes him: the
 head rises with the pitch, the can grows with a lower formant, the lens comes out with the nose, the grille is a
@@ -51,7 +51,7 @@ JUCE 8 sits in `external/JUCE` (not in git; here a link to the copy in `bassonat
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target Grimble_AU Grimble_VST3 -j 10
+cmake --build build --target Voicenator_AU Voicenator_VST3 -j 10
 ```
 
 The build copies the plugin to `~/Library/Audio/Plug-Ins`. Restart Live to load a new build.
@@ -61,7 +61,7 @@ The build copies the plugin to `~/Library/Audio/Plug-Ins`. Restart Live to load 
 Plays a WAV file through the plugin, saves a picture of the editor and what the plugin played:
 
 ```bash
-build/grimble_snapshot_artefacts/Release/grimble_snapshot voice.wav out.png --preset 1 --at 1.3 --render out.wav
+build/voicenator_snapshot_artefacts/Release/voicenator_snapshot voice.wav out.png --preset 1 --at 1.3 --render out.wav
 ```
 
 `--set PARAM=VALUE` sets a parameter by its own value (`pitch=5`, `nasalOn=1`); `out.png` as `-` saves no

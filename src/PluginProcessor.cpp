@@ -85,17 +85,17 @@ const std::vector<Preset>& presets()
 }
 }
 
-int GrimbleProcessor::getNumPrograms()
+int VoicenatorProcessor::getNumPrograms()
 {
     return (int) presets().size();
 }
 
-const juce::String GrimbleProcessor::getProgramName (int index)
+const juce::String VoicenatorProcessor::getProgramName (int index)
 {
     return juce::isPositiveAndBelow (index, getNumPrograms()) ? presets()[(size_t) index].name : "";
 }
 
-void GrimbleProcessor::setCurrentProgram (int index)
+void VoicenatorProcessor::setCurrentProgram (int index)
 {
     if (! juce::isPositiveAndBelow (index, getNumPrograms()))
         return;
@@ -111,22 +111,22 @@ void GrimbleProcessor::setCurrentProgram (int index)
     updateHostDisplay (ChangeDetails().withProgramChanged (true));
 }
 
-GrimbleProcessor::GrimbleProcessor()
+VoicenatorProcessor::VoicenatorProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      state (*this, nullptr, "Grimble", makeLayout())
+      state (*this, nullptr, "Voicenator", makeLayout())
 {
 }
 
-bool GrimbleProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool VoicenatorProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto& in = layouts.getMainInputChannelSet();
     return (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo())
            && layouts.getMainOutputChannelSet() == in;
 }
 
-void GrimbleProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void VoicenatorProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     voice.prepare (sampleRate, samplesPerBlock);
     setLatencySamples (voice.latency());
@@ -135,7 +135,7 @@ void GrimbleProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     release = (float) std::exp (-1.0 / (0.08 * sampleRate));
 }
 
-void GrimbleProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
+void VoicenatorProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
     const int n = audio.getNumSamples();
@@ -176,12 +176,12 @@ void GrimbleProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
     level = follower;
 }
 
-juce::AudioProcessorEditor* GrimbleProcessor::createEditor()
+juce::AudioProcessorEditor* VoicenatorProcessor::createEditor()
 {
-    return new GrimbleEditor (*this);
+    return new VoicenatorEditor (*this);
 }
 
-void GrimbleProcessor::getStateInformation (juce::MemoryBlock& data)
+void VoicenatorProcessor::getStateInformation (juce::MemoryBlock& data)
 {
     auto tree = state.copyState();
     tree.setProperty ("program", program, nullptr);
@@ -189,7 +189,7 @@ void GrimbleProcessor::getStateInformation (juce::MemoryBlock& data)
         copyXmlToBinary (*xml, data);
 }
 
-void GrimbleProcessor::setStateInformation (const void* data, int size)
+void VoicenatorProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
     {
@@ -201,5 +201,5 @@ void GrimbleProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new GrimbleProcessor();
+    return new VoicenatorProcessor();
 }

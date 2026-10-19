@@ -41,7 +41,7 @@ const char* const knobLabels[] = { "PITCH", "FORMANT", "AMOUNT", "AMOUNT", "AMOU
 
 // ----------------------------------------------------------------------------------------------- look and feel
 
-GrimbleLook::GrimbleLook()
+VoicenatorLook::VoicenatorLook()
 {
     setColour (juce::Slider::textBoxTextColourId, colour::dim);
     setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
@@ -62,7 +62,7 @@ GrimbleLook::GrimbleLook()
     setColour (juce::PopupMenu::highlightedTextColourId, colour::background);
 }
 
-void GrimbleLook::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end,
+void VoicenatorLook::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end,
                                     juce::Slider& slider)
 {
     const auto bounds = juce::Rectangle<int> (x, y, w, h).toFloat().reduced (4);
@@ -101,7 +101,7 @@ void GrimbleLook::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int 
     g.drawLine ({ stem, tip }, 2);
 }
 
-void GrimbleLook::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool highlighted, bool)
+void VoicenatorLook::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bool highlighted, bool)
 {
     const auto r = b.getLocalBounds().toFloat().reduced (1);
     const bool on = b.getToggleState();
@@ -118,7 +118,7 @@ void GrimbleLook::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b, bo
     g.drawText (on ? "ON" : "OFF", r, juce::Justification::centred);
 }
 
-juce::Label* GrimbleLook::createSliderTextBox (juce::Slider& slider)
+juce::Label* VoicenatorLook::createSliderTextBox (juce::Slider& slider)
 {
     auto* l = LookAndFeel_V4::createSliderTextBox (slider);
     l->setFont (mono (11));
@@ -134,7 +134,7 @@ juce::Label* GrimbleLook::createSliderTextBox (juce::Slider& slider)
 
 // ------------------------------------------------------------------------------------------------------- editor
 
-GrimbleEditor::GrimbleEditor (GrimbleProcessor& p)
+VoicenatorEditor::VoicenatorEditor (VoicenatorProcessor& p)
     : AudioProcessorEditor (p), proc (p), stage (p)
 {
     setLookAndFeel (&look);
@@ -187,19 +187,19 @@ GrimbleEditor::GrimbleEditor (GrimbleProcessor& p)
     startTimerHz (30);
 }
 
-GrimbleEditor::~GrimbleEditor()
+VoicenatorEditor::~VoicenatorEditor()
 {
     for (auto& k : knobs)
         k.slider.setLookAndFeel (nullptr);
     setLookAndFeel (nullptr);
 }
 
-void GrimbleEditor::poll()
+void VoicenatorEditor::poll()
 {
     stage.shownLevel += (proc.level.load() - stage.shownLevel) * 0.5f;
 }
 
-void GrimbleEditor::timerCallback()
+void VoicenatorEditor::timerCallback()
 {
     poll();
     stage.time = (juce::Time::getMillisecondCounterHiRes() - startedAt) / 1000.0;
@@ -219,7 +219,7 @@ void GrimbleEditor::timerCallback()
         preset.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
 }
 
-void GrimbleEditor::resized()
+void VoicenatorEditor::resized()
 {
     auto b = getLocalBounds().toFloat();
     header = b.removeFromTop (64).reduced (22, 0);
@@ -250,7 +250,7 @@ void GrimbleEditor::resized()
     }
 }
 
-void GrimbleEditor::paintBox (juce::Graphics& g, const Box& box)
+void VoicenatorEditor::paintBox (juce::Graphics& g, const Box& box)
 {
     const bool on = box.onId == nullptr || param (box.onId) > 0.5f;
     const auto r = box.bounds;
@@ -322,17 +322,19 @@ void Stage::paintLabels (juce::Graphics& g, const Creature::Parts& parts)
     }
 }
 
-void GrimbleEditor::paint (juce::Graphics& g)
+void VoicenatorEditor::paint (juce::Graphics& g)
 {
     g.fillAll (colour::background);
 
     // header
-    g.setFont (title (30));
+    const auto name = title (30);
+    g.setFont (name);
     g.setColour (colour::accent);
-    g.drawText ("GRIMBLE", header.withTrimmedTop (4), juce::Justification::centredLeft);
+    g.drawText ("VOICENATOR", header.withTrimmedTop (4), juce::Justification::centredLeft);
     g.setFont (font (11, true).withExtraKerningFactor (0.3f));
     g.setColour (colour::dim);
-    g.drawText ("VOICE CHANGER", header.withTrimmedLeft (168).withTrimmedTop (8), juce::Justification::centredLeft);
+    const float after = juce::GlyphArrangement::getStringWidth (name, "VOICENATOR") + 24;
+    g.drawText ("VOICE CHANGER", header.withTrimmedLeft (after).withTrimmedTop (8), juce::Justification::centredLeft);
 
     for (const auto& box : boxes)
         paintBox (g, box);

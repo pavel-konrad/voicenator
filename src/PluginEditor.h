@@ -2,10 +2,10 @@
 #include "Creature.h"
 #include "PluginProcessor.h"
 
-class GrimbleLook : public juce::LookAndFeel_V4
+class VoicenatorLook : public juce::LookAndFeel_V4
 {
 public:
-    GrimbleLook();
+    VoicenatorLook();
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end,
                            juce::Slider&) override;
     void drawToggleButton (juce::Graphics&, juce::ToggleButton&, bool highlighted, bool down) override;
@@ -17,7 +17,7 @@ public:
 class Stage : public juce::Component
 {
 public:
-    explicit Stage (GrimbleProcessor& p) : proc (p) { setOpaque (true); }
+    explicit Stage (VoicenatorProcessor& p) : proc (p) { setOpaque (true); }
     void paint (juce::Graphics&) override;
     void resized() override { background = {}; }
 
@@ -29,16 +29,16 @@ private:
     float param (const char* id) const { return *proc.state.getRawParameterValue (id); }
     float amount (const char* id) const;
 
-    GrimbleProcessor& proc;
+    VoicenatorProcessor& proc;
     Creature creature;
     juce::Image background;
 };
 
-class GrimbleEditor : public juce::AudioProcessorEditor, private juce::Timer
+class VoicenatorEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
-    explicit GrimbleEditor (GrimbleProcessor&);
-    ~GrimbleEditor() override;
+    explicit VoicenatorEditor (VoicenatorProcessor&);
+    ~VoicenatorEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -65,8 +65,8 @@ private:
     void paintBox (juce::Graphics&, const Box&);
     float param (const char* id) const { return *proc.state.getRawParameterValue (id); }
 
-    GrimbleProcessor& proc;
-    GrimbleLook look;
+    VoicenatorProcessor& proc;
+    VoicenatorLook look;
     std::array<Knob, 10> knobs;
     std::array<Box, 6> boxes;
     juce::ComboBox preset;

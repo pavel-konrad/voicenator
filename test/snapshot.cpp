@@ -1,5 +1,5 @@
 // Plays a WAV file through the plugin, as a host would, and saves a picture of the editor at a given moment:
-//   grimble_snapshot FILE.wav OUT.png [--at SECONDS] [--width W] [--height H] [--scale S]
+//   voicenator_snapshot FILE.wav OUT.png [--at SECONDS] [--width W] [--height H] [--scale S]
 //                    [--preset N] [--set PARAM=VALUE ...] [--render OUT.wav] [--bench FRAMES]
 // --set takes the parameter's own value (pitch=5, nasalOn=1); --render saves what the plugin plays, the whole file
 // when --at is not given, without the plugin's delay. OUT.png "-" saves no picture. --bench paints the stage (what repaints
@@ -11,7 +11,7 @@ int main (int argc, char** argv)
 {
     if (argc < 3)
     {
-        std::fprintf (stderr, "usage: grimble_snapshot FILE.wav OUT.png [--at S] [--preset N] [--set P=V] [--render OUT.wav]\n");
+        std::fprintf (stderr, "usage: voicenator_snapshot FILE.wav OUT.png [--at S] [--preset N] [--set P=V] [--render OUT.wav]\n");
         return 2;
     }
     juce::ScopedJuceInitialiser_GUI gui;
@@ -41,7 +41,7 @@ int main (int argc, char** argv)
         return 1;
     }
 
-    GrimbleProcessor proc;
+    VoicenatorProcessor proc;
     if (preset >= 0)
         proc.setCurrentProgram (preset);
     for (const auto& kv : sets)
@@ -59,7 +59,7 @@ int main (int argc, char** argv)
     proc.prepareToPlay (reader->sampleRate, block);
     const int delay = proc.getLatencySamples();
     std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
-    auto* view = dynamic_cast<GrimbleEditor*> (editor.get());
+    auto* view = dynamic_cast<VoicenatorEditor*> (editor.get());
     view->setSize (width, height);
 
     juce::AudioBuffer<float> audio (1, block);

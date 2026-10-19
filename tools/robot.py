@@ -1,4 +1,4 @@
-"""Builds Grimble's robot, an old tin can, and writes it as C++ data for the plugin's renderer.
+"""Builds Voicenator's robot, an old tin can, and writes it as C++ data for the plugin's renderer.
 
 Run headless:
     Blender -b --factory-startup -noaudio -P tools/robot.py -- [--preview OUT.png] [--blend OUT.blend]
@@ -276,7 +276,7 @@ def write_header():
 
 def preview(path, blend):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mesh = bpy.data.meshes.new("Grimble")
+    mesh = bpy.data.meshes.new("Voicenator")
     mesh.from_pydata([tuple(v) for v in verts], [], [f[:3] for f in faces])
     for name, colour in MATERIALS:
         mat = bpy.data.materials.new(name)
@@ -285,7 +285,7 @@ def preview(path, blend):
     for poly, f in zip(mesh.polygons, faces):
         poly.material_index = f[3]
         poly.use_smooth = False
-    obj = bpy.data.objects.new("Grimble", mesh)
+    obj = bpy.data.objects.new("Voicenator", mesh)
     scene = bpy.context.scene
     scene.collection.objects.link(obj)
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
