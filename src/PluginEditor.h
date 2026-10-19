@@ -1,4 +1,5 @@
 #pragma once
+#include "Creature.h"
 #include "PluginProcessor.h"
 
 class GrimbleLook : public juce::LookAndFeel_V4
@@ -11,23 +12,26 @@ public:
     juce::Label* createSliderTextBox (juce::Slider&) override;
 };
 
-// The creature, drawn from the sound: what each part of him shows.
-//   ears      pitch: long and up when high, hanging when low
-//   head      formant: a smaller head for higher formants, a bigger and darker one for lower
-//   nose      nose: longer and redder
-//   eyes      grit: they burn
-//   antenna   synth: grows out of his head, its light blinks
-//   earrings  ring: swing at the ring's rate
-//   mouth     the output: opens as he speaks
-struct Creature
+// The stage: the creature and the labels pointing at his parts. It is the only part of the editor that moves, so it
+// repaints on its own; its background is painted once per size.
+class Stage : public juce::Component
 {
-    float pitch = 0, formant = 0;           // -1..1
-    float nasal = 0, grit = 0, synth = 0, ring = 0, ringHz = 90;
-    float mouth = 0;                        // 0..1
-    double time = 0;                        // seconds, for breathing, blinking and swinging
+public:
+    explicit Stage (GrimbleProcessor& p) : proc (p) { setOpaque (true); }
+    void paint (juce::Graphics&) override;
+    void resized() override { background = {}; }
 
-    struct Parts { juce::Point<float> ear, head, nose, eye, antenna, earring; };
-    Parts paint (juce::Graphics&, juce::Rectangle<float> area) const;    // returns where the parts are, for labels
+    float shownLevel = 0;
+    double time = 0;
+
+private:
+    void paintLabels (juce::Graphics&, const Creature::Parts&);
+    float param (const char* id) const { return *proc.state.getRawParameterValue (id); }
+    float amount (const char* id) const;
+
+    GrimbleProcessor& proc;
+    Creature creature;
+    juce::Image background;
 };
 
 class GrimbleEditor : public juce::AudioProcessorEditor, private juce::Timer
@@ -59,16 +63,15 @@ private:
 
     void timerCallback() override;
     void paintBox (juce::Graphics&, const Box&);
-    void paintLabels (juce::Graphics&, const Creature::Parts&);
     float param (const char* id) const { return *proc.state.getRawParameterValue (id); }
-    float amount (const char* id) const;
 
     GrimbleProcessor& proc;
     GrimbleLook look;
     std::array<Knob, 10> knobs;
     std::array<Box, 6> boxes;
     juce::ComboBox preset;
-    juce::Rectangle<float> header, stage, boxRow;
-    float shownLevel = 0;
-    double startedAt = 0, time = 0;
+    Stage stage;
+    juce::Rectangle<float> header, boxRow;
+    std::array<bool, 6> shownOn {};     // the boxes' switches as last painted
+    double startedAt = 0;
 };

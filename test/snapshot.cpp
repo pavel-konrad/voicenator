@@ -1,8 +1,9 @@
 // Plays a WAV file through the plugin, as a host would, and saves a picture of the editor at a given moment:
 //   grimble_snapshot FILE.wav OUT.png [--at SECONDS] [--width W] [--height H] [--scale S]
-//                    [--preset N] [--set PARAM=VALUE ...] [--render OUT.wav]
+//                    [--preset N] [--set PARAM=VALUE ...] [--render OUT.wav] [--bench FRAMES]
 // --set takes the parameter's own value (pitch=5, nasalOn=1); --render saves what the plugin plays, the whole file
-// when --at is not given, without the plugin's delay. OUT.png "-" saves no picture.
+// when --at is not given, without the plugin's delay. OUT.png "-" saves no picture. --bench paints the stage (what repaints
+// every frame) that many times and prints the time a frame takes.
 #include "PluginEditor.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 
@@ -15,7 +16,7 @@ int main (int argc, char** argv)
     }
     juce::ScopedJuceInitialiser_GUI gui;
     double at = -1, scale = 2;
-    int width = 940, height = 660, preset = -1;
+    int width = 940, height = 660, preset = -1, bench = 0;
     juce::StringArray sets;
     juce::String render;
     for (int i = 3; i + 1 < argc; i += 2)
@@ -28,6 +29,7 @@ int main (int argc, char** argv)
         else if (opt == "--set") sets.add (value);
         else if (opt == "--preset") preset = value.getIntValue();
         else if (opt == "--render") render = value;
+        else if (opt == "--bench") bench = value.getIntValue();
     }
 
     juce::AudioFormatManager formats;
@@ -78,6 +80,22 @@ int main (int argc, char** argv)
             rendered.copyFrom (0, (int) pos, audio, 0, 0, n);
     }
 
+    if (bench > 0)
+    {
+        // what repaints every frame is the stage
+        juce::Component* stage = nullptr;
+        for (auto* c : view->getChildren())
+            if (dynamic_cast<Stage*> (c) != nullptr)
+                stage = c;
+        juce::Image frame (juce::Image::ARGB, stage->getWidth(), stage->getHeight(), true);
+        const double started = juce::Time::getMillisecondCounterHiRes();
+        for (int i = 0; i < bench; ++i)
+        {
+            juce::Graphics g (frame);
+            stage->paintEntireComponent (g, true);
+        }
+        std::printf ("%.2f ms a frame\n", (juce::Time::getMillisecondCounterHiRes() - started) / bench);
+    }
     if (juce::String (argv[2]) != "-")
     {
         const auto image = view->createComponentSnapshot (view->getLocalBounds(), true, (float) scale);

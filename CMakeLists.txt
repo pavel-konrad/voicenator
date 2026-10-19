@@ -7,7 +7,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0")
 
 add_subdirectory(external/JUCE)
 
-set(GRIMBLE_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/Voice.cpp)
+set(GRIMBLE_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/Creature.cpp src/Voice.cpp)
 
 juce_add_plugin(Grimble
     COMPANY_NAME "Pavel Konrad"

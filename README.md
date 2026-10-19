@@ -30,8 +30,19 @@ time domain: nose (high pass and peak), grit, ring, mix.
 The plugin delays the voice by one frame (21 ms at 48 kHz) and tells the host, which compensates on playback.
 Through headphones while speaking that delay is heard.
 
-`src/PluginEditor.cpp`. The creature is drawn in code from paths (`Creature::paint`), not from images. It is an
-original character, not one from a game.
+`src/Creature.cpp`. The creature is a low-poly head (about 1100 triangles) drawn by a small renderer of its own:
+each part moves with its knob (ears stretch and lift about their roots, the nose grows along its axis, the mouth
+opens down from its top edge), the head turns slowly, faces turned away are dropped, the rest are lit flat (a key
+light and a green rim) and painted back to front. Only the stage repaints, 30 times a second; its background is
+painted once per size. A frame of the stage takes about 3.6 ms on an M-series Mac (`--bench`). He is an original
+character, not one from a game.
+
+`tools/goblin.py` builds the head in Blender and writes `src/GoblinMesh.h` (vertices with the part each belongs to,
+triangles with a material, a pivot and an axis per part). The header is generated: change the script and run
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio -P tools/goblin.py -- --preview head.png
+```
 
 ## Build
 
@@ -53,4 +64,4 @@ build/grimble_snapshot_artefacts/Release/grimble_snapshot voice.wav out.png --pr
 ```
 
 `--set PARAM=VALUE` sets a parameter by its own value (`pitch=5`, `nasalOn=1`); `out.png` as `-` saves no
-picture. A test voice: `say -v "Eddy (English (US))" -o voice.wav --data-format=LEI16@48000 "..."`.
+picture; `--bench N` paints the stage N times and prints the time a frame takes. A test voice: `say -v "Eddy (English (US))" -o voice.wav --data-format=LEI16@48000 "..."`.
