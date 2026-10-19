@@ -1,17 +1,18 @@
-"""Builds Grimble's low-poly head and writes it as C++ data for the plugin's renderer.
+"""Builds Grimble's robot, an old tin can, and writes it as C++ data for the plugin's renderer.
 
 Run headless:
-    Blender -b --factory-startup -noaudio -P tools/goblin.py -- [--preview OUT.png] [--blend OUT.blend]
+    Blender -b --factory-startup -noaudio -P tools/robot.py -- [--preview OUT.png] [--blend OUT.blend]
 
-Writes src/GoblinMesh.h: vertices, triangles with a material, and for each vertex the part it belongs to. The plugin
-moves the parts itself (ears with the pitch, nose with the nose, mouth with the output), so the parts carry pivots
-and axes instead of shape keys.
+Writes src/RobotMesh.h: vertices, triangles with a material, and for each vertex the part it belongs to. The plugin
+moves the parts itself (the head rises with the pitch, the lens comes out with the nose, the antenna with the synth),
+so the parts carry pivots and axes instead of shape keys. The look follows a ComfyUI concept (variant 4, "old can").
 
-Coordinates in the header: x right, y up, z towards the viewer; the head is about 2 units tall.
+Coordinates in the header: x right, y up, z towards the viewer; the robot is about 3 units tall.
 """
 
 import math
 import os
+import random
 import sys
 
 import bmesh
@@ -19,35 +20,34 @@ import bpy
 from mathutils import Matrix, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HEADER = os.path.join(ROOT, "src", "GoblinMesh.h")
+HEADER = os.path.join(ROOT, "src", "RobotMesh.h")
 
 # materials: index, name, colour for the preview (the plugin has its own palette, by index)
 MATERIALS = [
-    ("skin", (0.47, 0.65, 0.27)),
-    ("skin_dark", (0.30, 0.42, 0.17)),
-    ("inner_ear", (0.72, 0.43, 0.36)),
-    ("eye", (0.94, 0.82, 0.39)),
-    ("pupil", (0.03, 0.03, 0.03)),
-    ("mouth", (0.16, 0.05, 0.07)),
-    ("tooth", (0.93, 0.90, 0.75)),
-    ("cloak", (0.23, 0.16, 0.30)),
-    ("gold", (0.91, 0.72, 0.28)),
-    ("metal", (0.60, 0.64, 0.66)),
+    ("tin", (0.62, 0.60, 0.56)),
+    ("tin_dark", (0.42, 0.41, 0.39)),
+    ("graphite", (0.16, 0.16, 0.17)),
+    ("brass", (0.72, 0.56, 0.30)),
+    ("glass", (0.05, 0.06, 0.07)),
+    ("grille", (0.09, 0.09, 0.10)),
     ("light", (0.65, 0.88, 0.29)),
-    ("nose_tip", (0.55, 0.66, 0.30)),
-    ("tongue", (0.64, 0.21, 0.23)),
+    ("slat0", (0.20, 0.20, 0.21)),
+    ("slat1", (0.20, 0.20, 0.21)),
+    ("slat2", (0.20, 0.20, 0.21)),
+    ("slat3", (0.20, 0.20, 0.21)),
+    ("slat4", (0.20, 0.20, 0.21)),
 ]
 M = {name: i for i, (name, _) in enumerate(MATERIALS)}
 
 # parts the plugin moves; the order is the enum in the header
-PARTS = ["body", "head", "ear_left", "ear_right", "nose", "eyes", "pupils", "mouth", "jaw", "antenna", "bulb",
-         "ring_left", "ring_right"]
+PARTS = ["body", "legs", "neck", "head", "lens", "antenna", "bulb"]
 P = {name: i for i, name in enumerate(PARTS)}
 
 verts = []      # Vector, Blender space: x right, -y towards the viewer, z up
 faces = []      # (a, b, c, material)
 part_of = []    # per vertex
 pivots = {}     # part -> (pivot, axis), Blender space
+random.seed(4)
 
 
 def add(bm, material, part, transform=Matrix.Identity(4), shape=None):
@@ -130,99 +130,98 @@ def scale(x, y, z):
     return Matrix.Diagonal((x, y, z, 1))
 
 
-# --- the head ----------------------------------------------------------------------------------------------------
 
-def head_shape(p):
-    x, y, z = p
-    z *= 1.06
-    y *= 0.92
-    if z > 0:
-        x *= 1 + 0.3 * z                # a wide skull
-    else:
-        x *= 1 + 0.42 * z               # a narrow jaw
-        y -= 0.22 * z * z               # the chin forward
-    if z < -0.6:
-        z -= 0.12 * (-z - 0.6)          # a pointed chin
-    if -0.1 < z < 0.45 and y < -0.45:   # the brow ridge
-        y -= 0.06
-    if -0.05 < z < 0.3 and abs(x) > 0.55 and y < 0:
-        y -= 0.05                       # cheekbones
-    return Vector((x, y, z))
-
-
-add(sphere(14, 10, 1.0), M["skin"], P["head"], shape=head_shape)
-
-# warts and a tuft
-for x, y, z, r in ((0.58, -0.62, 0.52, 0.06), (-0.52, -0.78, -0.25, 0.045), (0.2, -0.55, 0.85, 0.04)):
-    add(ico(1, r), M["skin_dark"], P["head"], at(x, y, z))
-for k in (-1, 0, 1):
-    add(cone(4, 0.035, 0.0, 0.55), M["skin_dark"], P["head"],
-        at(0.06 * k, 0.05, 1.1) @ aim((0.45 * k + 0.15, 0.1, 1.0)))
-
-# brows: low at the nose
-for s in (-1, 1):
-    m = at(0.33 * s, -0.93, 0.34) @ Matrix.Rotation(math.radians(-17 * s), 4, "Y") @ scale(0.27, 0.07, 0.055)
+def box(sx, sy, sz):
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
     bm.verts.index_update()
-    add(bm, M["skin_dark"], P["head"], m)
+    return bm
 
-# eyes: squashed, the outer corner up; slit pupils in front
-for s in (-1, 1):
-    centre = Vector((0.31 * s, -0.9, 0.16))
-    tilt = Matrix.Rotation(math.radians(-14 * s), 4, "Y")
-    add(ico(2, 1.0), M["eye"], P["eyes"], at(*centre) @ tilt @ scale(0.2, 0.1, 0.12))
-    add(ico(1, 1.0), M["pupil"], P["pupils"], at(*(centre + Vector((-0.01 * s, -0.085, 0)))) @ scale(0.032, 0.03, 0.1))
-pivots["eyes"] = (Vector((0, -0.9, 0.16)), Vector((0, 0, 1)))
 
-# ears: flat pyramids out to the sides, an inner face in front
-for s, part in ((-1, "ear_left"), (1, "ear_right")):
-    root = Vector((0.92 * s, 0.0, 0.12))
-    direction = Vector((s, 0.25, 0.42)).normalized()
-    # a cone along +z, flattened across, then aimed
-    m = at(*root) @ frame(direction, (0, -1, 0.15)) @ scale(1.0, 0.24, 1.0)
-    add(cone(6, 0.5, 0.0, 1.25), M["skin"], P[part], m)
-    inner = at(*(root + Vector((0.06 * s, -0.1, 0.01)))) @ frame(direction, (0, -1, 0.15)) @ scale(0.75, 0.1, 1.0)
-    add(cone(6, 0.36, 0.0, 0.95), M["inner_ear"], P[part], inner)
-    pivots[part] = (root, direction)
+def can(segments, radius, height, loops):
+    """A cylinder from z=0 to z=height with `loops` rings between, so it can dent."""
+    bm = cone(segments, radius, radius, height)
+    vertical = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > height * 0.5]
+    bmesh.ops.subdivide_edges(bm, edges=vertical, cuts=loops, use_grid_fill=True)
+    bm.verts.index_update()
+    return bm
 
-# the nose: a long cone forward and down, a bulb at the tip
-nose_root = Vector((0, -0.93, 0.08))
-nose_dir = Vector((0, -1.0, -0.38)).normalized()
-add(cone(6, 0.13, 0.08, 0.62), M["skin"], P["nose"], at(*nose_root) @ aim(nose_dir))
-add(ico(1, 0.15), M["nose_tip"], P["nose"], at(*(nose_root + nose_dir * 0.66)) @ scale(1.2, 1.0, 0.95))
-pivots["nose"] = (nose_root, nose_dir)
 
-# the mouth: a dark lens in front of the face; it opens down from its top edge
-mouth_centre = Vector((0, -0.8, -0.56))
-add(sphere(12, 6, 1.0), M["mouth"], P["mouth"], at(*mouth_centre) @ scale(0.36, 0.1, 0.085))
-add(sphere(8, 4, 1.0), M["tongue"], P["mouth"], at(*(mouth_centre + Vector((0, -0.05, -0.04)))) @ scale(0.2, 0.06, 0.04))
-pivots["mouth"] = (mouth_centre + Vector((0, 0, 0.075)), Vector((0, 0, -1)))
-for x, h in ((-0.17, 0.09), (-0.04, 0.07), (0.12, 0.1)):     # crooked upper teeth, fixed to the head
-    add(cone(4, 0.04, 0.0, h), M["tooth"], P["head"], at(x, -0.9, -0.49) @ aim((0, -0.2, -1)))
-for x in (-0.19, 0.19):                                       # fangs from below, they go down with the jaw
-    add(cone(4, 0.05, 0.0, 0.17), M["tooth"], P["jaw"], at(x, -0.88, -0.66) @ aim((0.1 * (1 if x < 0 else -1), -0.3, 1)))
-pivots["jaw"] = pivots["mouth"]
+def dented(amount):
+    """Pushes points of the side in and out a little: old tin."""
+    def shape(p):
+        r = math.hypot(p.x, p.y)
+        if r < 0.5:
+            return p
+        k = 1 + random.uniform(-amount, amount * 0.4)
+        return Vector((p.x * k, p.y * k, p.z))
+    return shape
 
-# the cloak and its clasp
-add(cone(10, 2.1, 0.75, 0.85), M["cloak"], P["body"], at(0, 0.15, -2.15))
-add(cone(10, 0.8, 0.45, 0.32), M["cloak"], P["body"], at(0, 0.05, -1.32))
-add(ico(1, 0.13), M["gold"], P["body"], at(0, -0.62, -1.28))
 
-# the antenna (synth): grows from its base
-antenna_base = Vector((0.22, 0.0, 1.05))
-antenna_dir = Vector((0.15, 0.0, 1.0)).normalized()
-add(cone(5, 0.03, 0.03, 0.85), M["metal"], P["antenna"], at(*antenna_base) @ aim(antenna_dir))
-add(cone(6, 0.11, 0.11, 0.05), M["metal"], P["antenna"], at(*antenna_base) @ aim(antenna_dir))
-add(ico(1, 0.11), M["light"], P["bulb"], at(*(antenna_base + antenna_dir * 0.9)))
-pivots["antenna"] = (antenna_base, antenna_dir)
+def toward(axis):
+    """Rotation taking +y to `axis`: a ring (the torus lies across y) facing that way."""
+    return Vector((0, 1, 0)).rotation_difference(Vector(axis).normalized()).to_matrix().to_4x4()
+
+
+# --- the body: a dented can on a dark base, two short legs ------------------------------------------------------
+
+BODY_LOW, BODY_HIGH = -0.85, 0.55
+add(can(16, 1.0, BODY_HIGH - BODY_LOW, 3), M["tin"], P["body"], at(0, 0, BODY_LOW), dented(0.035))
+add(cone(16, 1.04, 1.04, 0.07), M["tin_dark"], P["body"], at(0, 0, BODY_HIGH - 0.02))         # the top rim
+add(cone(16, 0.97, 0.9, 0.14), M["graphite"], P["body"], at(0, 0, BODY_LOW - 0.12))          # the base
+
+# the front: a brass frame, a dark grille, five slats that light up with the voice
+add(box(0.9, 0.06, 0.56), M["brass"], P["body"], at(0, -0.985, 0.12))
+add(box(0.8, 0.06, 0.46), M["grille"], P["body"], at(0, -1.0, 0.12))
+for i in range(5):
+    add(box(0.68, 0.04, 0.045), M[f"slat{i}"], P["body"], at(0, -1.03, -0.05 + 0.085 * i))
+for x in (-0.42, 0.42):
+    for z in (-0.13, 0.37):
+        add(ico(1, 0.028), M["brass"], P["body"], at(x, -0.99, z))
+add(ico(1, 0.075), M["light"], P["body"], at(0, -0.985, -0.42))                            # the green light
+add(cone(8, 0.11, 0.11, 0.03), M["graphite"], P["body"], at(0, -0.97, -0.42) @ aim((0, -1, 0)))
+for k in range(4):                                                                         # rivets down a seam
+    add(ico(1, 0.026), M["brass"], P["body"], at(0.78, -0.62, BODY_LOW + 0.2 + 0.32 * k))
+
+# legs: a strut and a foot each
+for x in (-0.48, 0.48):
+    add(box(0.18, 0.22, 0.42), M["graphite"], P["legs"], at(x, 0.0, BODY_LOW - 0.33))
+    add(ico(1, 0.11), M["tin_dark"], P["legs"], at(x, 0.0, BODY_LOW - 0.16))
+    add(box(0.34, 0.5, 0.1), M["graphite"], P["legs"], at(x, -0.08, BODY_LOW - 0.59))
+pivots["legs"] = (Vector((0, 0, BODY_LOW)), Vector((0, 0, 1)))
+pivots["body"] = (Vector((0, 0, BODY_LOW - 0.65)), Vector((0, 0, 1)))
+
+# --- the neck and the head --------------------------------------------------------------------------------------
+
+add(can(14, 0.62, 0.3, 1), M["graphite"], P["neck"], at(0, 0, BODY_HIGH - 0.15))
+pivots["neck"] = (Vector((0, 0, BODY_HIGH)), Vector((0, 0, 1)))
+
+HEAD = Vector((0, 0, BODY_HIGH + 0.08))
+dome = sphere(16, 10, 0.98)
+bmesh.ops.delete(dome, geom=[v for v in dome.verts if v.co.z < -1e-4], context="VERTS")
+dome.verts.index_update()
+add(dome, M["tin"], P["head"], at(*HEAD) @ scale(1, 1, 0.95), dented(0.02))
+add(cone(16, 1.0, 1.0, 0.06), M["tin_dark"], P["head"], at(*HEAD))                       # the head's rim
+pivots["head"] = (HEAD, Vector((0, 0, 1)))
+
+# the eye: one lens in a brass ring, up and to the left on the dome
+eye_dir = Vector((-0.42, -1.0, 0.5)).normalized()
+eye_at = HEAD + Vector((eye_dir.x * 0.98, eye_dir.y * 0.98, eye_dir.z * 0.98 * 0.95))
+add(cone(10, 0.2, 0.2, 0.1), M["graphite"], P["lens"], at(*eye_at) @ aim(eye_dir))         # the barrel
+add(torus(0.2, 0.045, 12, 4), M["brass"], P["lens"], at(*(eye_at + eye_dir * 0.1)) @ toward(eye_dir))
+add(ico(2, 0.16), M["glass"], P["lens"], at(*(eye_at + eye_dir * 0.08)) @ toward(eye_dir) @ scale(1, 0.45, 1))
+add(ico(1, 0.04), M["light"], P["lens"], at(*(eye_at + eye_dir * 0.155 + Vector((0.03, 0, 0.04)))))  # its glint
+pivots["lens"] = (eye_at, eye_dir)
+
+# the antenna, up from the right of the dome
+ant_base = HEAD + Vector((0.42, 0.12, 0.84))
+ant_dir = Vector((0.28, 0.05, 1.0)).normalized()
+add(cone(6, 0.06, 0.06, 0.06), M["tin_dark"], P["antenna"], at(*ant_base) @ aim(ant_dir))
+add(cone(5, 0.022, 0.016, 0.8), M["tin_dark"], P["antenna"], at(*ant_base) @ aim(ant_dir))
+add(ico(1, 0.05), M["light"], P["bulb"], at(*(ant_base + ant_dir * 0.82)))
+pivots["antenna"] = (ant_base, ant_dir)
 pivots["bulb"] = pivots["antenna"]
-
-# earrings (ring): hang under the ears, swing about the hook
-for s, part, ear in ((-1, "ring_left", "ear_left"), (1, "ring_right", "ear_right")):
-    hook = pivots[ear][0] + pivots[ear][1] * 0.3 + Vector((0, -0.16, -0.22))
-    add(torus(0.16, 0.03, 10, 4), M["gold"], P[part], at(*(hook + Vector((0, 0, -0.16)))))
-    pivots[part] = (hook, Vector((0, 0, -1)))
 
 
 # --- out ---------------------------------------------------------------------------------------------------------
@@ -235,10 +234,10 @@ def to_view(v):
 def write_header():
     lines = [
         "#pragma once",
-        "// Generated by tools/goblin.py from Blender: do not edit, run the script.",
+        "// Generated by tools/robot.py from Blender: do not edit, run the script.",
         "// x right, y up, z towards the viewer.",
         "",
-        "namespace goblin",
+        "namespace robot",
         "{",
         "namespace part { enum { " + ", ".join(p.replace("_", " ").title().replace(" ", "") for p in PARTS)
         + ", count }; }",
@@ -292,8 +291,8 @@ def preview(path, blend):
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
     cam.data.lens = 60
     scene.collection.objects.link(cam)
-    cam.location = (2.2, -7.5, 0.6)
-    cam.rotation_euler = (math.radians(88), 0, math.radians(16))
+    cam.location = (3.0, -9.0, 1.2)
+    cam.rotation_euler = (math.radians(86), 0, math.radians(18))
     scene.camera = cam
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.light = "STUDIO"

@@ -285,11 +285,11 @@ void Stage::paintLabels (juce::Graphics& g, const Creature::Parts& parts)
     };
     struct Label { const char* name; juce::String value; juce::Point<float> to; bool left, on; float y; };
     const Label labels[] = {
-        { "FORMANT", valueOf ("formant"), parts.head, true, true, 0.18f },
-        { "SYNTH", valueOf ("note"), parts.antenna, true, amount ("synth") > 0, 0.03f },
-        { "GRIT", valueOf ("grit"), parts.eye, true, amount ("grit") > 0, 0.42f },
-        { "PITCH", valueOf ("pitch"), parts.ear, false, true, 0.12f },
-        { "RING", valueOf ("ringHz"), parts.earring, false, amount ("ring") > 0, 0.34f },
+        { "FORMANT", valueOf ("formant"), parts.formant, true, true, 0.18f },
+        { "SYNTH", valueOf ("note"), parts.synth, true, amount ("synth") > 0, 0.03f },
+        { "GRIT", valueOf ("grit"), parts.grit, true, amount ("grit") > 0, 0.42f },
+        { "PITCH", valueOf ("pitch"), parts.pitch, false, true, 0.12f },
+        { "RING", valueOf ("ringHz"), parts.ring, false, amount ("ring") > 0, 0.34f },
         { "NOSE", valueOf ("nasal"), parts.nose, false, amount ("nasal") > 0, 0.56f },
     };
     for (const auto& l : labels)
@@ -332,7 +332,7 @@ void GrimbleEditor::paint (juce::Graphics& g)
     g.drawText ("GRIMBLE", header.withTrimmedTop (4), juce::Justification::centredLeft);
     g.setFont (font (11, true).withExtraKerningFactor (0.3f));
     g.setColour (colour::dim);
-    g.drawText ("VOICE GOBLIN", header.withTrimmedLeft (168).withTrimmedTop (8), juce::Justification::centredLeft);
+    g.drawText ("VOICE CHANGER", header.withTrimmedLeft (168).withTrimmedTop (8), juce::Justification::centredLeft);
 
     for (const auto& box : boxes)
         paintBox (g, box);

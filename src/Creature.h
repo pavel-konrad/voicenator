@@ -2,15 +2,15 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <vector>
 
-// The creature: the low-poly head from tools/goblin.py, drawn by a small renderer of its own (flat-shaded triangles,
+// The creature: an old tin-can robot from tools/robot.py, drawn by a small renderer of its own (flat-shaded triangles,
 // back to front). Each part follows the sound:
-//   ears      pitch: long and up when high, hanging when low
-//   head      formant: a smaller head for higher formants, a bigger and darker one for lower
-//   nose      nose: longer, bigger and redder
-//   eyes      grit: they burn
-//   antenna   synth: grows out of his head, its light blinks
-//   earrings  ring: swing at the ring's rate
-//   mouth     the output: opens as he speaks
+//   head      pitch: rises on its neck when high, sinks when low
+//   can       formant: smaller and paler for higher formants, bigger and warmer for lower
+//   lens      nose: comes out of the head
+//   tin       grit: dents, and the lens burns
+//   antenna   synth: grows, its light blinks
+//   head      ring: spins round
+//   grille    the output: its slats are a level meter
 class Creature
 {
 public:
@@ -20,7 +20,7 @@ public:
     double time = 0;                        // seconds: breathing, turning, blinking, swinging
 
     // where the parts are on screen, for the labels
-    struct Parts { juce::Point<float> ear, head, nose, eye, antenna, earring; };
+    struct Parts { juce::Point<float> pitch, formant, nose, grit, synth, ring; };
     Parts paint (juce::Graphics&, juce::Rectangle<float> area) const;
 
 private:

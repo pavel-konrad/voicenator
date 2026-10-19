@@ -1,19 +1,20 @@
 # Grimble
 
-A voice changer as an AU and VST3 plugin: speak into it and a small green creature answers. The editor draws
-him, and every knob changes him: the ears follow the pitch, the head the formant, the nose the nose.
+A voice changer as an AU and VST3 plugin. The editor draws an old tin-can robot, and every knob changes him: the
+head rises with the pitch, the can grows with a lower formant, the lens comes out with the nose, the grille is a
+level meter.
 
 ## Parameters
 
 | Box | Parameter | What it does | On the creature |
 |---|---|---|---|
-| Voice | Pitch | −24 … +24 semitones, the formants stay | ears: long and up, or hanging |
-| | Formant | −12 … +12 semitones, the pitch stays: up is a smaller head | head: smaller and lighter, or bigger and darker |
-| Nose | Amount | a narrow peak where the nose rings (higher in a smaller head), the chest cut away | longer, redder nose |
-| Grit | Amount | a slow rattle (vocal fry) and an uneven clipper | burning eyes, stubble |
-| Synth | Amount, Note | the buzz of the voice swapped for a fixed note: a vocoder | an antenna with a blinking light |
-| Ring | Amount, Rate | ring modulator | gold earrings swinging at the rate |
-| Out | Mix, Output | dry against wet, level | the mouth opens with the output |
+| Voice | Pitch | −24 … +24 semitones, the formants stay | the head rises on its neck, or sinks |
+| | Formant | −12 … +12 semitones, the pitch stays: up is a smaller head | the can: smaller and paler, or bigger and warmer |
+| Nose | Amount | a narrow peak where the nose rings (higher in a smaller head), the chest cut away | the lens comes out |
+| Grit | Amount | a slow rattle (vocal fry) and an uneven clipper | the tin dents, the lens burns |
+| Synth | Amount, Note | the buzz of the voice swapped for a fixed note: a vocoder | the antenna grows, its light blinks |
+| Ring | Amount, Rate | ring modulator | the head spins |
+| Out | Mix, Output | dry against wet, level | the grille's slats show the output level |
 
 Nose, Grit, Synth and Ring each switch on and off. Presets (the host's programs): Init, Goblin, Shrill, Chipmunk,
 Ogre, Robot, Goblin robot. A preset sets every parameter but Output.
@@ -30,18 +31,18 @@ time domain: nose (high pass and peak), grit, ring, mix.
 The plugin delays the voice by one frame (21 ms at 48 kHz) and tells the host, which compensates on playback.
 Through headphones while speaking that delay is heard.
 
-`src/Creature.cpp`. The creature is a low-poly head (about 1100 triangles) drawn by a small renderer of its own:
-each part moves with its knob (ears stretch and lift about their roots, the nose grows along its axis, the mouth
-opens down from its top edge), the head turns slowly, faces turned away are dropped, the rest are lit flat (a key
-light and a green rim) and painted back to front. Only the stage repaints, 30 times a second; its background is
-painted once per size. A frame of the stage takes about 3.6 ms on an M-series Mac (`--bench`). He is an original
-character, not one from a game.
+`src/Creature.cpp`. The robot is a low-poly model (about 1200 triangles) drawn by a small renderer of its own:
+each part moves with its knob (the head and neck lift, the lens slides along its axis, the antenna stretches, the
+can dents by a fixed noise per vertex), the robot rocks and turns slowly, faces turned away are dropped, the rest
+are lit flat (a key light, a shine on the metal, a green rim) and painted back to front. Only the stage repaints, 30 times a second; its background is
+painted once per size. A frame of the stage takes about 3.7 ms on an M-series Mac (`--bench`). His look comes from a
+ComfyUI concept (variant 4 of four, "old can"); he is an original design, not a film droid.
 
-`tools/goblin.py` builds the head in Blender and writes `src/GoblinMesh.h` (vertices with the part each belongs to,
+`tools/robot.py` builds the robot in Blender and writes `src/RobotMesh.h` (vertices with the part each belongs to,
 triangles with a material, a pivot and an axis per part). The header is generated: change the script and run
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio -P tools/goblin.py -- --preview head.png
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio -P tools/robot.py -- --preview robot.png
 ```
 
 ## Build
