@@ -1,0 +1,17 @@
+Voicenator for Windows (64-bit)
+
+1. Copy the folder Voicenator.vst3 to
+     C:\Program Files\Common Files\VST3\
+   If there is no VST3 folder in C:\Program Files\Common Files\ yet, create it (name: VST3).
+   (Windows asks for administrator permission; allow it.)
+
+2. Restart your DAW (or rescan plugins).
+   Ableton Live: Options > Preferences > Plug-Ins > Use VST3 Plug-In System Folders: On, then Rescan.
+                 Browser > Plug-Ins > Pavel Konrad > Voicenator, drop it on an audio track.
+   REAPER:       FX on the track, search "Voicenator".
+   FL Studio:    Options > Manage plugins > Find plugins, then add Voicenator to a mixer slot.
+
+Windows may warn once that the publisher is unknown (the plugin is not code-signed); that is expected.
+
+Radio: the RADIO switch puts the voice through a village loudspeaker (a horn on a pole) with its echo.
+Automate the switch ("Radio on") to have it only in some places.

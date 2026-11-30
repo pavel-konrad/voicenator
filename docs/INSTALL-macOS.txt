@@ -1,0 +1,30 @@
+Voicenator for macOS 12+ (Apple Silicon and Intel)
+
+The easy way
+1. Open Terminal (Applications > Utilities > Terminal).
+2. Type "bash " (with the space), drag the file Install.command from this folder into the Terminal
+   window and press Return. It copies the plugins into place and tells macOS they may run.
+3. Restart your DAW.
+
+(Double-clicking Install.command works too, but macOS may refuse to open a downloaded script; then use
+the Terminal way above.)
+
+By hand
+1. If the folders do not exist yet, make them; in Terminal:
+     mkdir -p ~/Library/Audio/Plug-Ins/VST3 ~/Library/Audio/Plug-Ins/Components
+   Then copy the plugins into them (in Finder: Go > Go to Folder..., paste the path):
+     Voicenator.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/
+     Voicenator.component  ->  ~/Library/Audio/Plug-Ins/Components/
+2. Voicenator is not signed with an Apple Developer ID, so macOS blocks files downloaded from the
+   internet. Run this once in Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Voicenator.vst3 ~/Library/Audio/Plug-Ins/Components/Voicenator.component
+3. Restart your DAW.
+
+In the DAW (Voicenator is an audio effect: put it on the track with the voice)
+   Ableton Live: Settings > Plug-Ins > Use VST3 Plug-In System Folders: On, then Rescan.
+                 Browser > Plug-Ins > Pavel Konrad > Voicenator, drop it on an audio track.
+   REAPER:       FX on the track, search "Voicenator".
+   Logic Pro:    an Audio FX slot > Audio Units > Pavel Konrad > Voicenator.
+
+Radio: the RADIO switch puts the voice through a village loudspeaker (a horn on a pole) with its echo.
+Automate the switch ("Radio on") to have it only in some places.

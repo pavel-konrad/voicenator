@@ -2,10 +2,21 @@ cmake_minimum_required(VERSION 3.22)
 project(Voicenator VERSION 0.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_OSX_ARCHITECTURES "arm64")
-set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
+if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
+    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "")   # CI builds "arm64;x86_64"
+endif()
 
-add_subdirectory(external/JUCE)
+option(VOICENATOR_COPY_PLUGIN "Copy the built plugins into the system plugin folders" ON)
+
+# JUCE: a local copy in external/JUCE if there is one (fast, offline), otherwise fetched (CI).
+if(EXISTS "${CMAKE_SOURCE_DIR}/external/JUCE/CMakeLists.txt")
+    add_subdirectory(external/JUCE)
+else()
+    include(FetchContent)
+    FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.4 GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(JUCE)
+endif()
 
 set(VOICENATOR_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/Creature.cpp src/Voice.cpp)
 
@@ -22,7 +33,8 @@ juce_add_plugin(Voicenator
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     AU_MAIN_TYPE kAudioUnitType_Effect
-    COPY_PLUGIN_AFTER_BUILD TRUE)
+    VST3_CATEGORIES Fx
+    COPY_PLUGIN_AFTER_BUILD ${VOICENATOR_COPY_PLUGIN})
 
 target_sources(Voicenator PRIVATE ${VOICENATOR_SOURCES})
 target_compile_definitions(Voicenator PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)

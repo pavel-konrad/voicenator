@@ -1,4 +1,5 @@
 #pragma once
+#include "Radio.h"
 #include "Voice.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
@@ -14,7 +15,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0; }
+    double getTailLengthSeconds() const override { return Radio::tailSeconds; }
     int getNumPrograms() override;
     int getCurrentProgram() override { return program; }
     void setCurrentProgram (int) override;     // the presets
@@ -37,6 +38,7 @@ public:
 
 private:
     Voice voice;
+    Radio radio;    // after the voice: the village loudspeaker, on or off
     std::vector<float> mono;
     float follower = 0, release = 0.999f;
     int program = 0;

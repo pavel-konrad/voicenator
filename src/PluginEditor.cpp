@@ -156,6 +156,7 @@ VoicenatorEditor::VoicenatorEditor (VoicenatorProcessor& p)
         { "GRIT", "gritOn", { 3 } },
         { "SYNTH", "synthOn", { 4, 5 } },
         { "RING", "ringOn", { 6, 7 } },
+        { "RADIO", "radioOn", {} },
         { "OUT", nullptr, { 8, 9 } },
     };
     for (size_t i = 0; i < boxes.size(); ++i)
@@ -182,8 +183,8 @@ VoicenatorEditor::VoicenatorEditor (VoicenatorProcessor& p)
 
     startedAt = juce::Time::getMillisecondCounterHiRes();
     setResizable (true, true);
-    setResizeLimits (820, 600, 1800, 1300);
-    setSize (940, 660);
+    setResizeLimits (900, 600, 1800, 1300);
+    setSize (1020, 660);
     startTimerHz (30);
 }
 
@@ -228,7 +229,7 @@ void VoicenatorEditor::resized()
 
     preset.setBounds (header.withSizeKeepingCentre (header.getWidth(), 26).removeFromRight (190).toNearestInt());
 
-    const auto widthOf = [] (const Box& box) { return box.knobs.size() == 1 ? 1.45f : (float) box.knobs.size(); };
+    const auto widthOf = [] (const Box& box) { return box.knobs.size() <= 1 ? 1.45f : (float) box.knobs.size(); };
     float units = 0;
     for (const auto& box : boxes)
         units += widthOf (box);
@@ -239,9 +240,13 @@ void VoicenatorEditor::resized()
     {
         box.bounds = row.removeFromLeft (unit * widthOf (box));
         row.removeFromLeft (gap);
-        if (box.onId != nullptr)
+        if (box.onId != nullptr && box.knobs.empty())   // a switch only: in the middle of the box, where a knob would be
+            box.toggle.setBounds (juce::Rectangle<float> (72, 30).withCentre (box.bounds.withTrimmedTop (40).getCentre()).toNearestInt());
+        else if (box.onId != nullptr)
             box.toggle.setBounds (juce::Rectangle<float> (44, 20).withPosition (box.bounds.getRight() - 54, box.bounds.getY() + 10)
                                       .toNearestInt());
+        if (box.knobs.empty())
+            continue;
         auto inner = box.bounds.reduced (6, 0).withTrimmedTop (54).withTrimmedBottom (8);
         const float cell = juce::jmin (inner.getWidth() / (float) box.knobs.size(), unit);
         inner = inner.withSizeKeepingCentre (cell * (float) box.knobs.size(), inner.getHeight());

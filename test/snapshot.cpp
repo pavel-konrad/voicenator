@@ -16,7 +16,7 @@ int main (int argc, char** argv)
     }
     juce::ScopedJuceInitialiser_GUI gui;
     double at = -1, scale = 2;
-    int width = 940, height = 660, preset = -1, bench = 0;
+    int width = 1020, height = 660, preset = -1, bench = 0;
     juce::StringArray sets;
     juce::String render;
     for (int i = 3; i + 1 < argc; i += 2)

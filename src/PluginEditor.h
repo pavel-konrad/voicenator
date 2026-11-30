@@ -68,10 +68,10 @@ private:
     VoicenatorProcessor& proc;
     VoicenatorLook look;
     std::array<Knob, 10> knobs;
-    std::array<Box, 6> boxes;
+    std::array<Box, 7> boxes;
     juce::ComboBox preset;
     Stage stage;
     juce::Rectangle<float> header, boxRow;
-    std::array<bool, 6> shownOn {};     // the boxes' switches as last painted
+    std::array<bool, 7> shownOn {};     // the boxes' switches as last painted
     double startedAt = 0;
 };

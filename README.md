@@ -1,8 +1,13 @@
 # Voicenator
 
-A voice changer as an AU and VST3 plugin. The editor draws an old tin-can robot, and every knob changes him: the
+A free voice changer as an AU and VST3 plugin, for macOS (Apple Silicon and Intel) and Windows. The editor draws an old tin-can robot, and every knob changes him: the
 head rises with the pitch, the can grows with a lower formant, the lens comes out with the nose, the grille is a
 level meter.
+
+![Voicenator](docs/voicenator.png)
+
+**Download:** [Releases](https://github.com/pavel-konrad/voicenator/releases/latest), installation steps
+in each zip (`INSTALL.txt`) and below.
 
 ## Parameters
 
@@ -14,9 +19,12 @@ level meter.
 | Grit | Amount | a slow rattle (vocal fry) and an uneven clipper | the tin dents, the lens burns |
 | Synth | Amount, Note | the buzz of the voice swapped for a fixed note: a vocoder | the antenna grows, its light blinks |
 | Ring | Amount, Rate | ring modulator | the head spins |
+| Radio | (a switch) | the voice through a village loudspeaker: a band of 350 Hz – 3.2 kHz, a horn ringing at 1.8 kHz, an overdriven amplifier and the street's echo (230 ms, a few darker repeats) | |
 | Out | Mix, Output | dry against wet, level | the grille's slats show the output level |
 
-Nose, Grit, Synth and Ring each switch on and off. Presets (the host's programs): Init, Goblin, Shrill, Chipmunk,
+Nose, Grit, Synth, Ring and Radio each switch on and off. Radio has no knobs: automate its switch (*Radio on*) to
+have the announcement only in some places; it fades in and out over 30 ms, so it does not click, and its echo
+rings on after the voice (the host gets a tail of 1.5 s). Presets (the host's programs): Init, Goblin, Shrill, Chipmunk,
 Ogre, Robot, Goblin robot. A preset sets every parameter but Output.
 
 ## How it works
@@ -26,7 +34,8 @@ into its envelope (the log spectrum smoothed through the cepstrum, a 1 ms lifter
 (the buzz of the vocal cords). The buzz moves by Pitch, the envelope by Formant, so the two are independent.
 Peaks keep the phase distances of their neighbouring bins (phase locking), so a harmonic does not smear into
 a metallic ring. The synth puts the harmonics of its note in place of the buzz. After the spectral part, in the
-time domain: nose (high pass and peak), grit, ring, mix.
+time domain: nose (high pass and peak), grit, ring, mix. Then the radio (`src/Radio.h`), which always runs and is
+faded in by its switch.
 
 The plugin delays the voice by one frame (21 ms at 48 kHz) and tells the host, which compensates on playback.
 Through headphones while speaking that delay is heard.
@@ -45,16 +54,52 @@ triangles with a material, a pivot and an axis per part). The header is generate
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -noaudio -P tools/robot.py -- --preview robot.png
 ```
 
-## Build
+## Install
 
-JUCE 8 sits in `external/JUCE` (not in git; here a link to the copy in `bassonator.plugin`).
+| System | Plugin | Where it goes |
+|---|---|---|
+| macOS | `Voicenator.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| macOS | `Voicenator.component` (AU, Logic) | `~/Library/Audio/Plug-Ins/Components/` |
+| Windows | `Voicenator.vst3` (a folder) | `C:\Program Files\Common Files\VST3\` |
 
-```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target Voicenator_AU Voicenator_VST3 -j 10
+**macOS, the easy way:** unzip, open Terminal, type `bash ` and drag `Install.command` from the zip into
+it, Return. It makes the folders, copies both plugins and clears the download quarantine (Voicenator is
+not signed with an Apple Developer ID, so macOS would block it). By hand: copy the two files as in the table
+(`mkdir -p ~/Library/Audio/Plug-Ins/VST3 ~/Library/Audio/Plug-Ins/Components` if the folders are missing), then
+
+```
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Voicenator.vst3 ~/Library/Audio/Plug-Ins/Components/Voicenator.component
 ```
 
-The build copies the plugin to `~/Library/Audio/Plug-Ins`. Restart Live to load a new build.
+Then restart the DAW. **Ableton Live:** *Settings > Plug-Ins > Use VST3 Plug-In System Folders* on,
+*Rescan*; the browser lists it under *Plug-Ins > Pavel Konrad > Voicenator*. Drop it on the audio track with
+the voice.
+
+### Instalace (česky)
+
+1. Stáhni zip pro svůj systém z [Releases](https://github.com/pavel-konrad/voicenator/releases/latest)
+   a rozbal ho.
+2. **Mac:** otevři Terminál, napiš `bash ` (s mezerou), přetáhni do okna soubor `Install.command` ze zipu
+   a stiskni Enter. Skript vytvoří složky, zkopíruje plugin a odblokuje ho.
+   **Windows:** složku `Voicenator.vst3` zkopíruj do `C:\Program Files\Common Files\VST3\` (když složka
+   `VST3` neexistuje, vytvoř ji).
+3. Restartuj DAW. V Abletonu: *Nastavení > Plug-Ins > Use VST3 Plug-In System Folders* zapnout, *Rescan*,
+   pak *Plug-Ins > Pavel Konrad > Voicenator* přetáhnout na audio stopu s hlasem.
+4. **Rozhlas:** přepínač RADIO pustí hlas jako z amplionu na sloupu, i s ozvěnou. Jen v některých místech:
+   automatizuj parametr *Radio on*.
+
+## Build
+
+```
+git clone https://github.com/pavel-konrad/voicenator && cd voicenator
+cmake -B build -DCMAKE_BUILD_TYPE=Release        # fetches JUCE 8.0.4, or uses external/JUCE if present
+cmake --build build --config Release --target Voicenator_AU Voicenator_VST3 -j 10
+```
+
+`external/JUCE` is not in git (here a link to the copy in `bassonator.plugin`). The build copies the plugins
+into the system folders (`-DVOICENATOR_COPY_PLUGIN=OFF` to skip); restart Live to load a new build. A tag
+`v*` makes GitHub Actions build macOS (universal) and Windows, run pluginval (strictness 5) on both and
+publish the zips as a release.
 
 ## Snapshot tool
 
@@ -66,3 +111,8 @@ build/voicenator_snapshot_artefacts/Release/voicenator_snapshot voice.wav out.pn
 
 `--set PARAM=VALUE` sets a parameter by its own value (`pitch=5`, `nasalOn=1`); `out.png` as `-` saves no
 picture; `--bench N` paints the stage N times and prints the time a frame takes. A test voice: `say -v "Eddy (English (US))" -o voice.wav --data-format=LEI16@48000 "..."`.
+
+## Licence
+
+Voicenator is open source under the **GNU Affero General Public License v3** (`LICENSE`), © Pavel Konrád.
+It is built with JUCE 8, used under the AGPLv3.

@@ -2,3 +2,4 @@ build/
 external/
 *.wav
 .DS_Store
+!docs/*.png

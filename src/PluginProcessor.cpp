@@ -55,6 +55,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "ringHz", 1 }, "Ring rate",
                                                   NormalisableRange<float> (20.0f, 2000.0f, 0.0f, 0.35f), 90.0f, asHz));
 
+    // the voice through a village loudspeaker: a switch only, to automate where the announcement is
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "radioOn", 1 }, "Radio on", false));
+
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "mix", 1 }, "Mix", NormalisableRange<float> (0.0f, 1.0f),
                                                   1.0f, asPercent));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "output", 1 }, "Output",
@@ -129,6 +132,7 @@ bool VoicenatorProcessor::isBusesLayoutSupported (const BusesLayout& layouts) co
 void VoicenatorProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     voice.prepare (sampleRate, samplesPerBlock);
+    radio.prepare (sampleRate);
     setLatencySamples (voice.latency());
     mono.assign ((size_t) juce::jmax (1, samplesPerBlock), 0.0f);
     follower = 0;
@@ -168,6 +172,7 @@ void VoicenatorProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::M
         mono[(size_t) i] = x / (float) channels;
     }
     voice.process (mono.data(), n);
+    radio.process (mono.data(), n, get ("radioOn") > 0.5f);
     for (int c = 0; c < channels; ++c)
         audio.copyFrom (c, 0, mono.data(), n);
 
