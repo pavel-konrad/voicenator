@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - name: macOS
-            os: macos-14
+            os: macos-latest
             configure: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
             targets: Voicenator_VST3 Voicenator_AU
           - name: Windows
